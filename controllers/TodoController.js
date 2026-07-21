@@ -63,7 +63,7 @@ const updateTodo = async(req,res)=>{
 const getTodos = async(req,res)=>{
     try {
         const todos = await Todo.find()
-       res.json(todos)
+        return  res.json(todos)
         return res.status(200).json(todos)
     } catch (error) {
         console.log(error)
