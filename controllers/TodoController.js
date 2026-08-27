@@ -7,11 +7,12 @@ const addTodo = async(req,res)=>{
     try {
          const{todo}= req.body
          console.log(todo) 
-          if (!todo) {
+          if (typeof todo !== "string" || !todo.trim()) {
                    return res.status(400).json({message:"todo should not be empty!"})
           } else {
             const newTodo = new Todo({
-                todoName:todo
+                todoName: todo.trim(),
+                user: req.user.id
               })
            await newTodo.save()
                  return  res.status(200).json({message:"Todo added successfully",newTodo})
@@ -28,7 +29,7 @@ const addTodo = async(req,res)=>{
 const deleteTodo = async(req,res)=>{
          
          try{
-            const deleteTodo = await  Todo.findByIdAndDelete(req.params.id)
+            const deleteTodo = await Todo.findOneAndDelete({ _id: req.params.id, user: req.user.id })
             
             if(!deleteTodo){
                 return  res.status(404).json({message:"Todo id is not found"})
@@ -46,7 +47,14 @@ const updateTodo = async(req,res)=>{
 
     try {
         
-    const updatedTodo= await Todo.findByIdAndUpdate(req.params.id,{todoName:req.body.todo},{new:true,runValidators:true});
+    if (typeof req.body.todo !== "string" || !req.body.todo.trim()) {
+        return res.status(400).json({ message: "todo should not be empty!" })
+    }
+    const updatedTodo = await Todo.findOneAndUpdate(
+        { _id: req.params.id, user: req.user.id },
+        { todoName: req.body.todo.trim() },
+        { new: true, runValidators: true }
+    );
     
     if(!updatedTodo){
             return res.status(404).json({message:"Not update due to id not found"})
@@ -62,7 +70,7 @@ const updateTodo = async(req,res)=>{
 
 const getTodos = async(req,res)=>{
     try {
-        const todos = await Todo.find()
+        const todos = await Todo.find({ user: req.user.id })
         return  res.json(todos)
         return res.status(200).json(todos)
     } catch (error) {
@@ -76,7 +84,7 @@ const getTodos = async(req,res)=>{
 const getTodosById = async(req,res)=>{
     const {id}= req.params;
     try {
-        const getTodo = await Todo.findById(id)
+        const getTodo = await Todo.findOne({ _id: id, user: req.user.id })
         if(!getTodo){
             return res.status(404).json({message:"Not found any Todo Id"})
         }
